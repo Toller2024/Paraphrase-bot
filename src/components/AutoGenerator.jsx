@@ -9,6 +9,7 @@ import {
   storageStats,
   formatBytes,
   exportPublicRecordsCsv,
+  exportEncryptedRecords,
 } from "../services/binService.js";
 
 const INTERVAL_MS = 1000; // one phrase + address pair per second
@@ -31,6 +32,10 @@ export default function AutoGenerator() {
   const [lastEntry, setLastEntry] = useState(null);
   const [recent, setRecent] = useState([]);
   const [errors, setErrors] = useState(0);
+  const [backupPassword, setBackupPassword] = useState("");
+  const [backupConfirm, setBackupConfirm] = useState("");
+  const [backupRunning, setBackupRunning] = useState(false);
+  const [backupProgress, setBackupProgress] = useState(null);
   const timer = useRef(null);
   const busy = useRef(false);
 
@@ -124,6 +129,35 @@ export default function AutoGenerator() {
       >
         Export public details (no phrases)
       </button>{" "}
+      <div style={{ margin: "1rem 0", padding: "1rem", border: "1px solid #b08d57", borderRadius: 8 }}>
+        <h3>Encrypted full backup (phrases included)</h3>
+        <p>All stored phrases and their matching addresses, paths, networks and record IDs are encrypted on this device. Nothing is uploaded. Keep the password safe; it cannot be recovered if lost.</p>
+        <label style={{ display: "block", marginBottom: 8 }}>Backup password (minimum 14 characters)
+          <input type="password" autoComplete="new-password" value={backupPassword} onChange={(e) => setBackupPassword(e.target.value)} style={{ display: "block", width: "100%", marginTop: 4 }} />
+        </label>
+        <label style={{ display: "block", marginBottom: 8 }}>Confirm backup password
+          <input type="password" autoComplete="new-password" value={backupConfirm} onChange={(e) => setBackupConfirm(e.target.value)} style={{ display: "block", width: "100%", marginTop: 4 }} />
+        </label>
+        <button disabled={backupRunning || backupPassword.length < 14 || backupPassword !== backupConfirm || records === 0} onClick={async () => {
+          setBackupRunning(true); setBackupProgress({ completed: 0, total: records });
+          try {
+            const result = await exportEncryptedRecords(backupPassword, setBackupProgress);
+            const url = URL.createObjectURL(result.blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `paraphrase-bot-encrypted-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(link); link.click(); link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+            window.alert(`Encrypted backup created with ${result.count.toLocaleString()} records. Your original bin was not changed.`);
+            setBackupPassword(""); setBackupConfirm("");
+          } catch (error) {
+            window.alert(error?.message || "Backup failed. Your original bin has not been changed.");
+          } finally { setBackupRunning(false); }
+        }}>
+          {backupRunning ? "Encrypting records…" : "Download encrypted full backup"}
+        </button>
+        {backupProgress && <p>Backup progress: {backupProgress.completed.toLocaleString()} / {backupProgress.total.toLocaleString()} records</p>}
+      </div>
       <button
         onClick={async () => {
           await clearBin();
