@@ -130,3 +130,65 @@ export async function exportPublicRecordsCsv() {
     };
   });
 }
+
+
+// Encrypted local-only backup: every phrase stays paired with its original record.
+function backupBase64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+async function readBackupBatch(afterId, limit) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readonly");
+    const range = afterId == null ? null : IDBKeyRange.lowerBound(afterId, true);
+    const request = tx.objectStore(STORE).openCursor(range);
+    const rows = [];
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      rows.push(cursor.value);
+      if (rows.length < limit) cursor.continue();
+    };
+    request.onerror = () => { db.close(); reject(request.error || new Error("Could not read records.")); };
+    tx.oncomplete = () => { db.close(); resolve(rows); };
+    tx.onerror = () => { db.close(); reject(tx.error || new Error("Could not read records.")); };
+  });
+}
+export async function exportEncryptedRecords(password, onProgress = () => {}) {
+  if (!globalThis.crypto?.subtle || !globalThis.isSecureContext) throw new Error("Secure encryption is unavailable. Open this site over HTTPS.");
+  if (typeof password !== "string" || password.length < 14) throw new Error("Use a backup password with at least 14 characters.");
+  const total = await countEntries();
+  if (!total) throw new Error("There are no stored records to back up.");
+  const encoder = new TextEncoder();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+  const iterations = 600000;
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+    material, { name: "AES-GCM", length: 256 }, false, ["encrypt"]
+  );
+  const header = {
+    format: "Paraphrase Bot encrypted local backup", version: 1,
+    createdAt: new Date().toISOString(), recordCount: total,
+    encryption: { algorithm: "AES-GCM-256", kdf: "PBKDF2-SHA-256", iterations, salt: backupBase64(salt) },
+    chunks: []
+  };
+  const parts = [JSON.stringify(header).slice(0, -2) + "["];
+  let afterId = null, completed = 0, chunkIndex = 0;
+  while (completed < total) {
+    const rows = await readBackupBatch(afterId, 250);
+    if (!rows.length) break;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(JSON.stringify(rows)));
+    if (chunkIndex) parts.push(",");
+    parts.push(JSON.stringify({ index: chunkIndex++, iv: backupBase64(iv), data: backupBase64(new Uint8Array(ciphertext)) }));
+    completed += rows.length;
+    afterId = rows[rows.length - 1].id;
+    onProgress({ completed, total });
+  }
+  if (completed !== total) throw new Error(`Backup stopped early: ${completed} of ${total} records read. The original bin was not changed.`);
+  parts.push("]}");
+  return { blob: new Blob(parts, { type: "application/json" }), count: completed };
+}
