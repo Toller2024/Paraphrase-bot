@@ -173,7 +173,6 @@ export async function exportEncryptedRecords(password, onProgress = () => {}) {
     format: "Paraphrase Bot encrypted local backup", version: 1,
     createdAt: new Date().toISOString(), recordCount: total,
     encryption: { algorithm: "AES-GCM-256", kdf: "PBKDF2-SHA-256", iterations, salt: backupBase64(salt) },
-    chunks: []
   };
   const parts = [JSON.stringify(header).slice(0, -1) + ',"chunks":['];
   let afterId = null, completed = 0, chunkIndex = 0;
