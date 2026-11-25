@@ -84,3 +84,49 @@ export function formatBytes(bytes) {
   if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(2)} MB`;
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
+
+
+// Export only non-secret metadata. Recovery phrases are deliberately excluded.
+export async function exportPublicRecordsCsv() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readonly");
+    const store = tx.objectStore(STORE);
+    const rows = [
+      ["recordId", "createdAt", "network", "path", "address"]
+    ];
+    const req = store.openCursor();
+
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return;
+      const record = cursor.value || {};
+      const fields = [
+        record.id ?? "",
+        record.createdAt ?? "",
+        record.network ?? "",
+        record.path ?? "",
+        record.address ?? "",
+      ];
+      rows.push(fields.map((value) => {
+        const text = String(value);
+        return `"${text.replace(/"/g, '""')}"`;
+      }));
+      cursor.continue();
+    };
+
+    req.onerror = () => {
+      db.close();
+      reject(req.error || new Error("Could not read the local records."));
+    };
+    tx.oncomplete = () => {
+      db.close();
+      const csv = rows.map((row) => row.join(",")).join("\\r\\n");
+      resolve(csv);
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error || new Error("Could not export the local records."));
+    };
+  });
+}
