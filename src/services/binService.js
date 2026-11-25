@@ -55,69 +55,6 @@ export async function getAllEntries(limit = 100) {
   });
 }
 
-// Export only public-address metadata. Recovery phrases are deliberately excluded.
-export async function createPublicAddressCsv(onProgress = () => {}) {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const parts = ["recordId,createdAt,network,path,address\n"];
-    let count = 0;
-    let chunk = [];
-
-    let tx;
-    try {
-      tx = db.transaction(STORE, "readonly");
-      const request = tx.objectStore(STORE).openCursor();
-      request.onsuccess = () => {
-        const cursor = request.result;
-        if (!cursor) {
-          if (chunk.length) parts.push(chunk.join(""));
-          return;
-        }
-
-        const row = cursor.value || {};
-        const fields = [
-          row.id ?? "",
-          row.createdAt ?? "",
-          row.network ?? "",
-          row.path ?? "",
-          row.address ?? "",
-        ];
-        const csvRow = fields.map((value) => {
-          const safe = String(value).replace(/"/g, '""');
-          return '"' + safe + '"';
-        }).join(",") + "\n";
-
-        chunk.push(csvRow);
-        count += 1;
-        if (chunk.length >= 1000) {
-          parts.push(chunk.join(""));
-          chunk = [];
-        }
-        if (count % 1000 === 0) onProgress(count);
-        cursor.continue();
-      };
-      request.onerror = () => reject(request.error || new Error("Could not read the local records."));
-      tx.oncomplete = () => {
-        db.close();
-        if (chunk.length) parts.push(chunk.join(""));
-        onProgress(count);
-        resolve(new Blob(parts, { type: "text/csv;charset=utf-8" }));
-      };
-      tx.onerror = () => {
-        db.close();
-        reject(tx.error || new Error("The export transaction failed."));
-      };
-      tx.onabort = () => {
-        db.close();
-        reject(tx.error || new Error("The export was cancelled."));
-      };
-    } catch (error) {
-      db.close();
-      reject(error);
-    }
-  });
-}
-
 export async function clearBin() {
   const db = await openDb();
   return new Promise((resolve, reject) => {
