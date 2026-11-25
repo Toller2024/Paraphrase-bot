@@ -184,7 +184,7 @@ export async function exportPublicRecordsCsv() {
     };
     tx.oncomplete = () => {
       db.close();
-      const csv = rows.map((row) => row.join(",")).join("\\r\\n");
+      const csv = rows.map((row) => row.join(",")).join("\r\n");
       resolve(csv);
     };
     tx.onerror = () => {
