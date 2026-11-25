@@ -116,7 +116,7 @@ export default function AutoGenerator() {
             document.body.appendChild(link);
             link.click();
             link.remove();
-            URL.revokeObjectURL(url);
+            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
           } catch (error) {
             window.alert(error?.message || "Export failed. Your stored records have not been changed.");
           }
