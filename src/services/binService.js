@@ -175,7 +175,7 @@ export async function exportEncryptedRecords(password, onProgress = () => {}) {
     encryption: { algorithm: "AES-GCM-256", kdf: "PBKDF2-SHA-256", iterations, salt: backupBase64(salt) },
     chunks: []
   };
-  const parts = [JSON.stringify(header).slice(0, -2) + "["];
+  const parts = [JSON.stringify(header).slice(0, -1) + ',"chunks":['];
   let afterId = null, completed = 0, chunkIndex = 0;
   while (completed < total) {
     const rows = await readBackupBatch(afterId, 250);
