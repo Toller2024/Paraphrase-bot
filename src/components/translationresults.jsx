@@ -3,9 +3,7 @@ import React, { useState, useEffect } from 'react';
 const TranslationResults = () => {
     const [hits, setHits] = useState([]);
     const [isRunning, setIsRunning] = useState(true);
-    const [status, setStatus] = useState('Hunting for treasure... 🐾');
 
-    // This is the "Magic Spell" that asks the server for a balance
     const checkBalanceOnServer = async (address) => {
         try {
             const res = await fetch('/api/check', {
@@ -26,18 +24,11 @@ const TranslationResults = () => {
         const runGenerator = async () => {
             while (active && isRunning) {
                 try {
-                    // We use your existing service to generate a wallet, 
-                    // but we check the balance via the API tunnel! 🐾
-                    // Note: I'm assuming generateAndCheckTron() returns {phrase, address}
-                    // If it doesn't, we just use a temporary generation logic.
-                    
                     const { generateAndCheckTron } = await import('../services/walletService');
                     const wallet = await generateAndCheckTron();
 
                     if (wallet && wallet.address) {
                         const balance = await checkBalanceOnServer(wallet.address);
-                        
-                        // Only add to the list if balance is greater than 0! 💎
                         if (balance && balance > 0) {
                             setHits(prev => [...prev, { 
                                 phrase: wallet.phrase, 
@@ -49,67 +40,62 @@ const TranslationResults = () => {
                 } catch (error) {
                     console.log("Kitty tripped! 🐾", error);
                 }
-                
-                // Precautionary Paw-note: Sleep for 1 second to avoid Tronscan bans! 🤫
                 await new Promise(resolve => setTimeout(resolve, 1000));
             }
         };
 
         runGenerator();
-
         return () => { active = false; };
     }, [isRunning]);
 
     return (
-        <div style={{ padding: '20px', fontFamily: 'monospace', backgroundColor: '#fff5ff', minHeight: '100vh' }}>
-            <h2 style={{ color: '#ff66cc' }}>🐱 Tron Vacuum Results 💎</h2>
-            <p style={{ fontSize: '14px', color: '#888' }}>{status}</p>
-            
-            <button 
-                onClick={() => setIsRunning(!isRunning)} 
-                style={{ 
-                    padding: '10px 20px', 
-                    borderRadius: '20px', 
-                    backgroundColor: isRunning ? '#ffcccc' : '#ccffcc',
-                    cursor: 'pointer',
-                    fontWeight: 'bold',
-                    border: '2px solid #ff66cc'
-                }}
-            >
-                {isRunning ? '⏸️ Pause Kitty' : '▶️ Wake Up Kitty!'}
-            </button>
+        <div className="shell">
+            <div className="panel">
+                <div className="panel-heading">
+                    <h2>🐱 Tron Vacuum Results</h2>
+                    <button 
+                        className="secondary" 
+                        onClick={() => setIsRunning(!isRunning)}
+                        style={{ padding: '5px 15px', fontSize: '10px' }}
+                    >
+                        {isRunning ? '⏸ Pause Hunting' : '▶ Resume Hunting'}
+                    </button>
+                </div>
 
-            <br /><br />
+                <div className="results-heading">
+                    <span>Found Treasures</span>
+                    <span>{hits.length} Hits</span>
+                </div>
 
-            <table border="1" style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse', backgroundColor: 'white' }}>
-                <thead style={{ backgroundColor: '#ffccff' }}>
-                    <tr>
-                        <th style={{ padding: '10px' }}>Mnemonic Phrase</th>
-                        <th style={{ padding: '10px' }}>Address</th>
-                        <th style={{ padding: '10px' }}>Balance (TRX)</th>
-                    </tr>
-                </thead>
-                <tbody>
+                <div className="sample-results">
                     {hits.length === 0 ? (
-                        <tr>
-                            <td colSpan="3" style={{ textAlign: 'center', padding: '20px', color: '#aaa' }}>
-                                No treasure found yet... keep hunting! 🐾💤
-                            </td>
-                        </tr>
+                        <div className="sample-card" style={{ textAlign: 'center', color: '#9ca9bf' }}>
+                            <p>Searching the blockchain... <br/>No treasure found yet, keep the kitty hunting! 🐾💤</p>
+                        </div>
                     ) : (
                         hits.map((hit, i) => (
-                            <tr key={i} style={{ color: 'green', fontWeight: 'bold', borderBottom: '1px solid #eee' }}>
-                                <td style={{ padding: '10px' }}>{hit.phrase}</td>
-                                <td style={{ padding: '10px' }}>{hit.address}</td>
-                                <td style={{ padding: '10px' }}>{hit.balance} TRX 💰</td>
-                            </tr>
+                            <div key={i} className="sample-card">
+                                <div className="sample-card-heading">
+                                    <strong>Hit #{i + 1}</strong>
+                                    <span className="status good">MATCHED ✨</span>
+                                </div>
+                                <div className="sample-meta">Mnemonic Phrase:</div>
+                                <div className="sample-words">
+                                    <span>{hit.phrase}</span>
+                                </div>
+                                <div className="sample-meta" style={{ marginTop: '10px' }}>Address & Balance:</div>
+                                <code className="sample-address">{hit.address}</code>
+                                <div className="balance-result" style={{ marginTop: '10px', padding: '10px' }}>
+                                    <strong>{hit.balance} TRX</strong>
+                                    <p>Balance verified via Tronscan API 🐾</p>
+                                </div>
+                            </div>
                         ))
                     )}
-                </tbody>
-            </table>
+                </div>
+            </div>
         </div>
     );
 };
 
 export default TranslationResults;
-
