@@ -1,5 +1,6 @@
 // src/services/mnemonicService.js
-import * as bip39 from 'bip39'; // Assuming you are using the bip39 library
+import bip39 from 'bip39/dist/bip39.cjs'; 
+ // Assuming you are using the bip39 library
 
 /**
  * Generates a cryptographically secure mnemonic phrase.
