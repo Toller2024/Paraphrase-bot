@@ -1,5 +1,5 @@
 // src/services/mnemonicService.js
-import bip39 from 'bip39/dist/bip39.cjs';
+import * as bip39 from 'bip39';
 
 /**
  * Creates a cryptographically secure BIP-39 mnemonic.
