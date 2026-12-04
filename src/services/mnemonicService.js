@@ -1,28 +1,47 @@
 // src/services/mnemonicService.js
-import bip39 from 'bip39/dist/bip39.cjs'; 
- // Assuming you are using the bip39 library
+import bip39 from 'bip39/dist/bip39.cjs';
 
 /**
- * Generates a cryptographically secure mnemonic phrase.
- * This replaces Math.random() based implementations.
+ * Creates a cryptographically secure BIP-39 mnemonic.
  */
-export function checkMnemonic(wordCount = 12) {
-  // 1. Determine required entropy bytes (12 words = 128 bits, 24 words = 256 bits)
+export function createMnemonic(wordCount = 12) {
+  if (![12, 24].includes(wordCount)) {
+    throw new Error('Word count must be 12 or 24.');
+  }
+
   const entropyBytes = wordCount === 24 ? 32 : 16;
-  
-  // 2. Use the Web Crypto API for secure entropy
-  // This is the critical part: window.crypto.getRandomValues fills the array 
-  // with high-quality randomness from the OS.
   const entropyBuffer = new Uint8Array(entropyBytes);
+
   window.crypto.getRandomValues(entropyBuffer);
-  
-  // 3. Convert the byte array to a hex string for the bip39 library
+
   const entropyHex = Array.from(entropyBuffer)
-    .map(b => b.toString(16).padStart(2, '0'))
+    .map(byte => byte.toString(16).padStart(2, '0'))
     .join('');
 
-  // 4. Generate the mnemonic phrase from the secure entropy
-  // bip39.entropyToMnemonic handles the checksum and word mapping
   return bip39.entropyToMnemonic(entropyHex);
 }
 
+/**
+ * Validates a user-supplied BIP-39 phrase.
+ */
+export function checkMnemonic(phrase) {
+  if (typeof phrase !== 'string' || !phrase.trim()) {
+    return {
+      valid: false,
+      error: 'Please enter a recovery phrase.'
+    };
+  }
+
+  const normalizedPhrase = phrase
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+
+  const valid = bip39.validateMnemonic(normalizedPhrase);
+
+  return {
+    valid,
+    normalizedPhrase,
+    error: valid ? null : 'Invalid recovery phrase.'
+  };
+}
