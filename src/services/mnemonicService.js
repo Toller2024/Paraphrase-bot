@@ -1,4 +1,4 @@
-// src/services/mnemonicService.js
+﻿// src/services/mnemonicService.js
 import * as bip39 from 'bip39';
 
 /**
