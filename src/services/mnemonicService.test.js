@@ -1,5 +1,4 @@
-
-import { describe, expect, it, vi } from "vitest";
+﻿import { describe, expect, it, vi } from "vitest";
 import { checkMnemonic, createMnemonic } from "./mnemonicService.js";
 
 const VALID_12 = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";

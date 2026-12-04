@@ -9,6 +9,7 @@
     "axios": "^1.6.0",
     "bip39": "^3.0.4",
     "buffer": "^6.0.3",
+    "ethers": "^6.17.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-scripts": "5.0.1",
@@ -18,8 +19,9 @@
   "scripts": {
     "start": "vite",
     "build": "vite build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "test": "vitest run",
+    "eject": "react-scripts eject",
+    "test:watch": "vitest"
   },
   "eslintConfig": {
     "extends": [
@@ -41,7 +43,9 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.0.1",
     "vite": "^8.4.1",
-    "vite-plugin-node-polyfills": "^0.28.0"
+    "vite-plugin-node-polyfills": "^0.28.0",
+    "vitest": "^5.1.2"
   }
 }
