@@ -6,7 +6,7 @@ import bip39 from 'bip39/dist/bip39.cjs';
  * Generates a cryptographically secure mnemonic phrase.
  * This replaces Math.random() based implementations.
  */
-export function createMnemonic(wordCount = 12) {
+export function checkMnemonic(wordCount = 12) {
   // 1. Determine required entropy bytes (12 words = 128 bits, 24 words = 256 bits)
   const entropyBytes = wordCount === 24 ? 32 : 16;
   
