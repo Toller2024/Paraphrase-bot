@@ -23,12 +23,8 @@
   },
   "eslintConfig": {
     "extends": [
-      {
-        "extends": "react-app"
-      },
-      {
-        "extends": "react-app/jest"
-      }
+      "react-app",
+      "react-app/jest"
     ]
   },
   "browserslist": {
