@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { createMnemonic, checkMnemonic } from "./services/mnemonicService.js";
 import { deriveNetworkAddress } from "./services/networkDerivationService.js";
 import { fetchPublicAddressBalance } from "./services/balanceMonitorService.js";
+import AutoGenerator from "./components/AutoGenerator.jsx";
 
 export default function App() {
   const [wordCount, setWordCount] = useState(12);
@@ -87,6 +88,8 @@ export default function App() {
         </select>
         <button className="primary" onClick={generate}>Generate secure phrase <span>↗</span></button>
       </section>
+      <AutoGenerator />
+
       <section className="panel">
         <div className="panel-heading"><div><p className="eyebrow">03 / MNEMONIC OUTPUT</p><h2>Recovery phrase</h2></div><span className="tag">BIP-39 ENGLISH</span></div>
         <div className="phrase-box">
