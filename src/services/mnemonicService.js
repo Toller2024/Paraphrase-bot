@@ -43,7 +43,7 @@ export function checkMnemonic(phrase) {
   const normalizedPhrase = phrase
     .trim()
     .toLowerCase()
-    .replace(/\\s+/g, ' ');
+    .replace(/\s+/g, ' ');
 
   const valid = bip39.validateMnemonic(normalizedPhrase);
 
